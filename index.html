@@ -364,7 +364,16 @@ async function readFile(f){
   if(ext==='docx'){const m=await waitFor('mammoth');return(await m.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
   const s=await f.text();return /htm/.test(ext)?new DOMParser().parseFromString(s,'text/html').body.textContent:s;
 }
-async function getUrl(u){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
+const RELAY='https://hireelsa-jobs.letshireelsa.workers.dev/?url='; // relais Cloudflare d'Elsa
+async function getUrl(u){
+  // 1. Relais Cloudflare : lit la description officielle de l'offre (Welcome to the Jungle, LinkedIn…)
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+    const j=await fetch(RELAY+encodeURIComponent(u),{signal:c.signal}).then(r=>r.json());clearTimeout(t);
+    const tx=(j&&j.text)||'',n=tx.trim().split(/\s+/).length;
+    if(j.source==='jsonld'&&n>=40)return tx;
+    if(n>=150&&!(n<400&&/consent|consentement|cookie|captcha|access denied/i.test(tx)))return tx}catch(e){}
+  // 2. Sinon, service de lecture public
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
   try{const r=await fetch('https://r.jina.ai/'+u,{signal:ctl.signal,headers:{Accept:'text/plain'}});if(!r.ok)throw 0;
     let t=await r.text();const i=t.indexOf('Markdown Content:');if(i>=0)t=t.slice(i+17);
     t=t.replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ');
