@@ -66,6 +66,9 @@ textarea.field{min-height:clamp(180px,30vh,250px);resize:vertical}
 .hint{font-size:14px;color:var(--txt);margin:10px 4px 0}
 .go{display:flex;justify-content:center;margin-top:clamp(18px,3vh,30px)}
 .msg{text-align:center;min-height:1.5em;margin:12px 0 0;font-size:15px;color:var(--coral)}
+.msg.alert{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left;background:var(--coral);color:#fff;font:600 clamp(17px,1.8vw,20px)/1.35 "Inter Tight";letter-spacing:-.02em;border-radius:14px;padding:16px 20px;margin:0 0 18px;animation:pop .35s ease-out}
+.msg.alert .i{width:26px;height:26px}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
 </style>
 <section class="screen" id="s2" hidden>
   <div class="in">
@@ -77,6 +80,7 @@ textarea.field{min-height:clamp(180px,30vh,250px);resize:vertical}
         <button role="tab" aria-selected="false" data-tab="url"><span data-ic="link"></span>Link</button>
         <button role="tab" aria-selected="false" data-tab="text"><span data-ic="file-text"></span>Text</button>
       </div>
+      <p class="msg" id="msg" role="status"></p>
       <div class="pane" id="p-file">
         <label class="drop" id="drop" for="file" tabindex="0"><b id="fname">Drop the job description here</b><span>or click to choose a file (PDF, Word, text)</span></label>
         <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.html,.htm" hidden>
@@ -89,7 +93,6 @@ textarea.field{min-height:clamp(180px,30vh,250px);resize:vertical}
         <textarea class="field" id="txt" placeholder="Paste the job description here…" aria-label="Job description"></textarea>
       </div>
       <div class="go"><button class="btn" id="run"><span data-ic="sparkles"></span>Get my match score</button></div>
-      <p class="msg" id="msg" role="status"></p>
       <p class="hint" style="text-align:center">The job descriptions you test are shared with me, so I can get back to you.</p>
     </div>
   </div>
@@ -364,7 +367,7 @@ const go=id=>show(id).scrollIntoView({behavior:matchMedia('(prefers-reduced-moti
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('#start').addEventListener('click',()=>go('#s2'));
 let tab='file',file=null,busy=false;
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));['file','url','text'].forEach(p=>$('#p-'+p).hidden=p!==tab);$('#msg').textContent=''}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));['file','url','text'].forEach(p=>$('#p-'+p).hidden=p!==tab);$('#msg').className='msg';$('#msg').textContent=''}));
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
@@ -380,20 +383,27 @@ function setStep(k){ // k = étape en cours (0..4)
   $('#steps').innerHTML=STEPS.map((s,i)=>{const st=i<k?['ok','Completed','fin']:i===k?['prog','In progress','cur']:['','Pending',''];
     return`<li class="step ${st[2]}"><span class="n">${i+1}.</span><span class="t">${s}</span><span class="rail"></span><span class="p"><span class="pill ${st[0]}">${st[1]}</span></span></li>`}).join('');
 }
+const alertMsg=t=>{const m=$('#msg');m.className='msg alert';m.innerHTML=ic('file-text')+'<span></span>';m.lastChild.textContent=t;m.scrollIntoView({block:'center',behavior:'smooth'})};
 async function run(){
-  if(busy)return;const msg=$('#msg');msg.textContent='';
+  if(busy)return;const msg=$('#msg');msg.className='msg';msg.textContent='';
   if(tab==='file'&&!file){msg.textContent='Choose a file first.';return}
   if(tab==='url'&&!/^https?:\/\//.test($('#url').value.trim())){msg.textContent='Paste a link starting with https://';return}
   if(tab==='text'&&$('#txt').value.trim().length<30){msg.textContent='Paste the job description first.';return}
-  busy=true;$('#run').disabled=true;['#s4','#s5','#s6'].forEach(s=>$(s).hidden=true);
-  $('#spin').classList.remove('done');$('#s3t').textContent='Match in progress';setStep(0);go('#s3');
-  let text='';const t0=Date.now();
-  try{text=tab==='file'?await readFile(file):tab==='url'?await getUrl($('#url').value.trim()):$('#txt').value}catch(e){text=''}
-  await sleep(Math.max(0,1100-(Date.now()-t0)));
+  busy=true;const rb=$('#run'),lbl=rb.innerHTML;rb.disabled=true;
+  // 1. On lit l'offre AVANT de lancer le calcul
+  let text='';
+  if(tab!=='text'){rb.innerHTML=ic('loader')+(tab==='url'?'Reading the link…':'Reading the file…');
+    try{text=tab==='file'?await readFile(file):await getUrl($('#url').value.trim())}catch(e){text=''}}
+  else text=$('#txt').value;
+  rb.innerHTML=lbl;
   if(!text||text.trim().split(/\s+/).length<15){
-    busy=false;$('#run').disabled=false;$('#s3').hidden=true;go('#s2');
-    const wasUrl=tab==='url';if(wasUrl)$('[data-tab=text]').click();
-    msg.textContent=wasUrl?"This website doesn't let us read the job description. Please copy and paste the text here instead.":"This file couldn't be read. Try a PDF, a .docx or paste the text.";return}
+    busy=false;rb.disabled=false;const wasUrl=tab==='url';
+    $('[data-tab=text]').click();$('#txt').focus({preventScroll:true});
+    alertMsg(wasUrl?"This website doesn't let us read the job description. Please copy and paste the text here instead.":"This file couldn't be read. Please copy and paste the text here instead.");return}
+  // 2. Calcul du score
+  ['#s4','#s5','#s6'].forEach(s=>$(s).hidden=true);
+  $('#spin').classList.remove('done');$('#s3t').textContent='Match in progress';setStep(0);go('#s3');
+  await sleep(1100);
   setStep(1);await sleep(1000);const R=analyse(text);
   setStep(2);await sleep(1200);renderXP(R);
   setStep(3);await sleep(1000);
