@@ -329,6 +329,8 @@ const S={};C.forEach(c=>{let a=0;XP.forEach(x=>x.m.forEach(m=>{if(m.g.includes(c
 const LANGS=[[["allemand","german","deutsch"],.85],[["espagnol","spanish"],.97],["italien;italian;neerlandais;dutch;portugais;portuguese;mandarin;chinois;japonais;japanese;arabe;arabic".split(';'),.9]].map(([k,f])=>({rx:k.map(rx),f}));
 const GAPS="conseil en strategie;strategy consulting;management consulting;cabinet de conseil;mbb|management d equipe;people management;manage a team;managing a team;direct reports;line management|e commerce;ecommerce;b2c;dtc;d2c;fmcg|levee de fonds;fundraising".split('|').map(g=>g.split(';').map(rx));
 
+const JOBW="poste;missions;profil;profile;responsabilites;candidat*;competences;experience*;cdi;cdd;alternance;stage;internship;salaire;remuneration;teletravail;rejoindre;rejoignez;rejoins;recrut*;recherchons;rattache*;vous serez;vous aurez;tu seras;au sein;equipe;role;responsibilities;requirements;qualifications;you will;you ll;we are looking;looking for;about the role;about you;reporting to;report to;apply;position;candidate*;hiring;full time;salary;benefits;we offer;nous offrons;contrat;contract;team;skills;job;years of;h f;f h;manager;head of".split(';').map(rx);
+function isJob(raw,R){const t=norm(raw);const hits=JOBW.filter(r=>t.match(r)).length;return R.words>=40&&R.needs.length>=2&&hits>=3}
 function analyse(raw){
   const t=norm(raw),words=t.trim().split(' ').length;
   const needs=C.map(c=>{const h=Math.min(8,count(t,c.rx));return{c,h,w:h?1+Math.log(h):0}}).filter(n=>n.h);
@@ -402,11 +404,15 @@ async function run(){
     busy=false;rb.disabled=false;const wasUrl=tab==='url';
     $('[data-tab=text]').click();$('#txt').focus({preventScroll:true});
     alertMsg(wasUrl?"This website doesn't let us read the job description. Please copy and paste the text here instead.":"This file couldn't be read. Please copy and paste the text here instead.");return}
-  // 2. Calcul du score
+  // 2. Est-ce bien une offre d'emploi ? Sinon, pas de score
+  const R=analyse(text);
+  if(!isJob(text,R)){busy=false;rb.disabled=false;
+    alertMsg("This doesn't look like a job description. Please share a job offer (file, link or text) to get a match score.");return}
+  // 3. Calcul du score
   ['#s4','#s5','#s6'].forEach(s=>$(s).hidden=true);
   $('#spin').classList.remove('done');$('#s3t').textContent='Match in progress';setStep(0);go('#s3');
   await sleep(1100);
-  setStep(1);await sleep(1000);const R=analyse(text);
+  setStep(1);await sleep(1000);
   setStep(2);await sleep(1200);renderXP(R);
   setStep(3);await sleep(1000);
   setStep(4);$('#spin').classList.add('done');$('#s3t').textContent='Match complete';await sleep(600);
