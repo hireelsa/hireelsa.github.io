@@ -453,7 +453,7 @@ function renderXP(R){
     const open=b=>{const m=x.m[b.dataset.j],own=m.g.filter(id=>R.req[id]);
       g.querySelectorAll('.pic').forEach(p=>p.classList.toggle('cur',p===b));g.classList.add('focus');
       det.className='detail'+(m.hit?'':' miss');
-      det.innerHTML=`<h4>${m.t}</h4><p>${m.d}</p>${own.length?`<div class="tags${m.hit?'':' no'}">${own.map(id=>`<span>${needName(id)}</span>`).join('')}</div>`:''}`;
+      det.innerHTML=`<h4>${m.t}</h4><p>${m.d}</p>`;
       if(innerWidth>820){const G=g.getBoundingClientRect(),B=b.getBoundingClientRect(),gap=28;
         if(B.left+B.width/2<G.left+G.width/2){det.style.left=(B.right-G.left+gap)+'px';det.style.right='0'}else{det.style.left='0';det.style.right=(G.right-B.left+gap)+'px'}}
       else{det.style.left=det.style.right=''}};
