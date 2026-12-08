@@ -381,9 +381,19 @@ function guessTitle(text){
   const L=text.split('\n').map(x=>x.replace(/^(title|titre|poste|job title)\s*:\s*/i,'').trim()).filter(Boolean).slice(0,12);
   const ok=l=>{const w=l.split(/\s+/).length;return w>=2&&w<=14&&l.length<=100&&!/[.!?]$/.test(l)&&!/^(url source|markdown|published|warning)/i.test(l)};
   let t=L.find(l=>ok(l)&&ROLEW.test(l))||'';
-  t=t.replace(/\s*[\(\[]\s*(h\s*\/\s*f|f\s*\/\s*h|m\s*\/\s*f|f\s*\/\s*m|h\s*\/\s*f\s*\/\s*x)\s*[\)\]]/ig,'').replace(/\s*[-–|]\s*(cdi|cdd|stage|alternance|internship|full[- ]time)\b.*$/i,'').trim();
+  t=cleanTitle(t);
   return t?{t,c:''}:null;
 }
+const cleanTitle=t=>(t||'').replace(/\s*[\(\[]\s*(h\s*\/\s*f|f\s*\/\s*h|m\s*\/\s*f|f\s*\/\s*m|h\s*\/\s*f\s*\/\s*x)\s*[\)\]]/ig,'').replace(/\s*[-–|]\s*(cdi|cdd|stage|alternance|internship|full[- ]time)\b.*$/i,'').trim();
+// Titre et entreprise à partir de la page lue par le service public (ligne « Title: » + première ligne)
+function metaFromPage(title,body){
+  const parts=(title||'').split(/\s+[-–|·]\s+/).map(p=>p.trim()).filter(Boolean),t=cleanTitle(parts[0]),w=t.split(/\s+/).length;
+  if(!t||w<2||w>14)return null;
+  const skip=/^(cdi|cdd|stage|alternance|internship|full[- ]time|job|jobs|emploi|offre|careers?|recrutement|welcome to the jungle|linkedin|indeed|apec|hellowork|jobteaser|glassdoor)\b/i;
+  let c=parts.slice(1).find(p=>!skip.test(p))||'';
+  if(!c){const f=(body.split('\n').map(x=>x.replace(/[#*_>]/g,'').trim()).find(Boolean)||'');
+    if(f&&f.split(/\s+/).length<=9&&!/[.!?:]$/.test(f)&&!/^(\d|cdi|cdd|paris|lyon|marseille|remote|t[ée]l[ée]travail|bac)/i.test(f)&&f.toLowerCase()!==t.toLowerCase())c=f}
+  return{t,c}}
 async function getUrl(u){
   // 1. Relais Cloudflare : lit la description officielle de l'offre (Welcome to the Jungle, LinkedIn…)
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
@@ -394,11 +404,12 @@ async function getUrl(u){
   // 2. Sinon, service de lecture public
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
   try{const r=await fetch('https://r.jina.ai/'+u,{signal:ctl.signal,headers:{Accept:'text/plain'}});if(!r.ok)throw 0;
-    let t=await r.text();const i=t.indexOf('Markdown Content:');if(i>=0)t=t.slice(i+17);
+    let t=await r.text();const tm=t.match(/^Title:\s*(.+)$/m);const i=t.indexOf('Markdown Content:');if(i>=0)t=t.slice(i+17);
     t=t.replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ');
     // page illisible (bandeau cookies, erreur, anti-robot) : pas de faux score
     const n=t.trim().split(/\s+/).length;
     if(n<150||(n<400&&/consent|consentement|cookie|erreur 500|error 500|access denied|captcha|enable javascript/i.test(t)))return '';
+    if(tm)jobMeta=metaFromPage(tm[1],t);
     return t}finally{clearTimeout(to)}}
 
 /* ===== Parcours d'écrans ===== */
