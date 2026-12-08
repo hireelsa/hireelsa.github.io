@@ -343,6 +343,7 @@ function isJob(raw,R){const t=norm(raw),k=l=>l.filter(r=>t.match(r)).length,j=k(
 const FAR="documentaliste*;archiviste*;secretaire*;assistant* administrati*;assistante* de direction;agent administratif;agente administrative;receptionniste*;standardiste*;employe qualifie;employee qualifiee;hote d accueil;hotesse d accueil;gestionnaire de paie;aide comptable;teleconseill*;conseiller* clientele;conseillere* clientele;technicien*;employe* libre service;employe* de rayon;employe* commercial;mise en rayon;rayon*;caissier*;caissiere*;hote de caisse;hotesse de caisse;vendeur*;vendeuse*;equipier*;magasinier*;manutention*;preparateur* de commande*;cariste*;chauffeur*;livreur*;serveur*;serveuse*;barman;barmaid;barista*;cuisinier*;commis;plongeur*;agent d entretien;agent de proprete;femme de chambre;valet de chambre;aide soignant*;infirmier*;auxiliaire de vie;ouvrier*;operateur* de production;soudeur*;electricien*;plombier*;mecanicien*;macon*;agent de securite;cashier*;sales associate*;store associate*;shelf stacker*;stocker*;warehouse;forklift;driver*;delivery rider*;courier*;waiter*;waitress*;bartender*;line cook*;kitchen porter*;dishwasher*;cleaner*;housekeeper*;nurse*;care assistant*;factory worker*;labourer*;security guard*;software engineer*;developpeur*;developer*;data engineer*;devops".split(';').map(rx);
 const NEAR="chief of staff;bras droit;strateg*;business operations;bizops;operations manager;head of operations;responsable des operations;directeur* des operations;directrice* des operations;project manager;chef de projet;chef* de projets;program manager;special projects;strategic project*;transformation;performance manager;business analyst;investment;investissement;private equity;venture capital;associate;chargee d affaires;charge d affaires;customer success;franchise*;expansion;head of;general manager;office manager".split(';').map(rx);
 const UNI=["startup;start up;scale up;scaleup;saas;tech;marketplace;plateforme;platform;licorne;unicorn","sport*;sportif*;sportive*;esport*;athlet*;fitness;club*","loisir*;leisure;divertissement;entertainment;evenementiel*;events;gaming;jeu*;games","private equity;venture capital;fonds d investissement;investment fund*;capital risque;family office","hotellerie;restauration;hospitality;hotel*;franchise*"].map(g=>g.split(';').map(rx));
+const SPORTW="sport*;sportif*;sportive*;athlet*;volley*;esport*;competition*;club*;fitness;olympi*;jop;collaborat*;teamwork;team player;team spirit;esprit d equipe;travail en equipe;travailler en equipe;cohesion".split(';').map(rx);
 function analyse(raw){
   const t=norm(raw),words=t.trim().split(' ').length;
   const needs=C.map(c=>{const h=Math.min(8,count(t,c.rx));return{c,h,w:h?1+Math.log(h):0}}).filter(n=>n.h);
@@ -361,7 +362,9 @@ function analyse(raw){
   const uni=UNI.filter(u=>count(t,u)).length;if(sc>.35)sc=uni?Math.min(.95,sc+.03*Math.min(2,uni)):sc-.05; // secteur inconnu : léger malus
   const req={};needs.forEach(n=>req[n.c.id]=n.w);
   let mx=0;XP.forEach(x=>x.m.forEach(m=>{m.r=m.g.reduce((a,id)=>a+(req[id]||0),0)*(.7+.3*x.rec);mx=Math.max(mx,m.r)}));
-  XP.forEach(x=>x.m.forEach(m=>m.hit=x.sport||x.soft?true:m.r>0&&m.r>=.35*mx));
+  // Volley : en couleur seulement si l'offre parle de sport ou de collaboration
+  const sportHit=count(t,SPORTW)>0;
+  XP.forEach(x=>x.m.forEach(m=>m.hit=x.soft?true:x.sport?sportHit:m.r>0&&m.r>=.35*mx));
   return{words,needs,req,score:Math.round(sc*100)};
 }
 
@@ -512,7 +515,7 @@ function renderXP(R){
     ${x.sport?`<span class="visit">${x.clubs}</span>`:`<a class="visit" href="${x.url}" target="_blank" rel="noopener">Visit website ↗</a>`}</div>
     <div class="grid" data-x="${i}">
     ${hit.length?`<div class="lvl">${x.sport?'':'<p class="lv">Matches your needs</p>'}${hit.map(([m,j])=>pic(m,j)).join('')}</div>`:''}
-    ${miss.length?`<div class="lvl miss"><p class="lv">Other missions</p>${miss.map(([m,j])=>pic(m,j)).join('')}</div>`:''}
+    ${miss.length?(x.sport?`<div class="lvl">${miss.map(([m,j])=>pic(m,j)).join('')}</div>`:`<div class="lvl miss"><p class="lv">Other missions</p>${miss.map(([m,j])=>pic(m,j)).join('')}</div>`):''}
     <div class="detail" aria-live="polite"></div></div></article>`}).join('');
   document.querySelectorAll('.grid').forEach(g=>{
     const x=XP[g.dataset.x],det=g.querySelector('.detail');let pinned=null;
