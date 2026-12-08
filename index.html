@@ -344,6 +344,13 @@ const FAR="documentaliste*;archiviste*;secretaire*;assistant* administrati*;assi
 const NEAR="chief of staff;bras droit;strateg*;business operations;bizops;operations manager;head of operations;responsable des operations;directeur* des operations;directrice* des operations;project manager;chef de projet;chef* de projets;program manager;special projects;strategic project*;transformation;performance manager;business analyst;investment;investissement;private equity;venture capital;associate;chargee d affaires;charge d affaires;customer success;franchise*;expansion;head of;general manager;office manager".split(';').map(rx);
 const UNI=["startup;start up;scale up;scaleup;saas;tech;marketplace;plateforme;platform;licorne;unicorn","sport*;sportif*;sportive*;esport*;athlet*;fitness;club*","loisir*;leisure;divertissement;entertainment;evenementiel*;events;gaming;jeu*;games","private equity;venture capital;fonds d investissement;investment fund*;capital risque;family office","hotellerie;restauration;hospitality;hotel*;franchise*"].map(g=>g.split(';').map(rx));
 const SPORTW="sport*;sportif*;sportive*;athlet*;volley*;esport*;competition*;club*;fitness;olympi*;jop;collaborat*;teamwork;team player;team spirit;esprit d equipe;travail en equipe;travailler en equipe;cohesion".split(';').map(rx);
+// Soft skills demandées dans l'offre (même ordre que la liste des soft skills)
+const SOFTK=["rigueur;rigoureu*;rigour*;rigor*;attention to detail;detail oriented;souci du detail;minuti*;precision;methodique*;meticulous;accura*",
+"initiative*;ownership;autonom*;proactiv*;self starter;entrepreneur*;force de proposition;independen*;debrouillard*",
+"creativ*;creati*;innovat*;inventi*;out of the box;imagination;curios*;curieu*",
+"problem solving;resolution de problemes;analyti*;analytique*;esprit d analyse;capacite* d analyse;capacites analytiques;synthese;critical thinking;structured thinking;raisonnement;data driven",
+"time management;gestion du temps;organisation;organise*;organized;priorit*;multitask*;deadline*;delais;gestion des priorites",
+"collaborat*;teamwork;team player;team spirit;travail en equipe;travailler en equipe;esprit d equipe;cohesion;stakeholder*;parties prenantes;relationnel*;interpersonal;cooperat*"].map(g=>g.split(';').map(rx));
 function analyse(raw){
   const t=norm(raw),words=t.trim().split(' ').length;
   const needs=C.map(c=>{const h=Math.min(8,count(t,c.rx));return{c,h,w:h?1+Math.log(h):0}}).filter(n=>n.h);
@@ -364,7 +371,7 @@ function analyse(raw){
   let mx=0;XP.forEach(x=>x.m.forEach(m=>{m.r=m.g.reduce((a,id)=>a+(req[id]||0),0)*(.7+.3*x.rec);mx=Math.max(mx,m.r)}));
   // Volley : en couleur seulement si l'offre parle de sport ou de collaboration
   const sportHit=count(t,SPORTW)>0;
-  XP.forEach(x=>x.m.forEach(m=>m.hit=x.soft?true:x.sport?sportHit:m.r>0&&m.r>=.35*mx));
+  XP.forEach(x=>x.m.forEach((m,j)=>m.hit=x.soft?count(t,SOFTK[j]||[])>0:x.sport?sportHit:m.r>0&&m.r>=.35*mx));
   return{words,needs,req,score:Math.round(sc*100)};
 }
 
@@ -508,7 +515,7 @@ function renderXP(R){
   $('#xp').innerHTML=XP.map((x,i)=>{
     const hit=x.m.map((m,j)=>[m,j]).filter(([m])=>m.hit).sort((a,b)=>b[0].r-a[0].r),miss=x.m.map((m,j)=>[m,j]).filter(([m])=>!m.hit);
     if(x.soft)return`<article class="xp"><div class="xh"><span></span><h3 class="role">${x.role}</h3></div>
-    <div class="still"><div class="lvl three">${x.m.map(m=>`<div class="pic hit">${ic(m.i,'')}<span>${m.t}</span></div>`).join('')}</div></div></article>`;
+    <div class="still"><div class="lvl three">${[...x.m].sort((a,b)=>b.hit-a.hit).map(m=>`<div class="pic${m.hit?' hit':''}">${ic(m.i,'')}<span>${m.t}</span></div>`).join('')}</div></div></article>`;
     return`<article class="xp"><div class="xh"><span class="num">${circle}${i+1}</span>
     <h3 class="role">${x.role}</h3>${x.sport?`<span class="co">${x.co}</span>`:`<a class="co" href="${x.url}" target="_blank" rel="noopener">${x.co}</a>`}
     <span class="match">${x.sport?x.d:`${hit.length?`${hit.length} of ${x.m.length} missions match your needs`:'Less related to your needs'} · ${x.d}`}</span>
