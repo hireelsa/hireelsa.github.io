@@ -375,6 +375,11 @@ async function readFile(f){
 }
 const RELAY='https://hireelsa-jobs.letshireelsa.workers.dev/?url='; // relais Cloudflare d'Elsa
 let jobMeta=null;
+// Entreprise déduite du lien des sites de recrutement (HiBob, Lever, Greenhouse, Workable, Ashby, Teamtailor…)
+function companyFromUrl(u){try{const x=new URL(u),h=x.hostname,p=x.pathname.split('/').filter(Boolean);
+  let m=h.match(/^([a-z0-9-]+)\.(careers\.hibob\.com|teamtailor\.com|recruitee\.com|breezy\.hr|bamboohr\.com|welcomekit\.co|jobs\.personio\.de|jobs\.personio\.com)$/i);
+  let c=m?m[1]:(/(jobs\.lever\.co|boards\.greenhouse\.io|job-boards\.greenhouse\.io|apply\.workable\.com|jobs\.ashbyhq\.com|jobs\.smartrecruiters\.com)$/i.test(h)?p[0]:'');
+  if(!c||/^(www|jobs|careers|apply)$/i.test(c))return '';return decodeURIComponent(c).replace(/[-_]+/g,' ')}catch(e){return ''}}
 // Titre du poste : première ligne courte qui ressemble à un intitulé
 const ROLEW=/\b(manager|head|chief|lead|director|directeur|directrice|responsable|charg[ée]e?|analyst|analyste|associate|consultant|specialist|sp[ée]cialiste|coordinat|officer|engineer|ing[ée]nieur|developer|d[ée]veloppeur|chef|stagiaire|intern|employ[ée]|assistant|business|operations|strateg|vendeu|caissi|equipier|[ée]quipier|agent|account|product|project|projet)/i;
 function guessTitle(text){
@@ -453,6 +458,7 @@ async function run(){
     alertMsg(wasUrl?"This website doesn't let us read the job description. Please copy and paste the text here instead.":"This file couldn't be read. Please copy and paste the text here instead.");return}
   // 2. Est-ce bien une offre d'emploi ? Sinon, pas de score
   const R=analyse(text);R.meta=jobMeta||guessTitle(text);
+  if(tab==='url'){const co=companyFromUrl($('#url').value.trim());if(co){R.meta=R.meta||{t:'',c:''};if(!R.meta.c)R.meta.c=co}}
   if(!isJob(text,R)){busy=false;rb.disabled=false;
     alertMsg("This doesn't look like a job description. Please share a job offer (file, link or text) to get a match score.");return}
   // 3. Calcul du score
@@ -467,7 +473,7 @@ async function run(){
   sendOffer(text,R);
 }
 function renderScore(R){
-  const jt=$('#jobt');jt.textContent='';if(R.meta&&R.meta.t){jt.textContent=R.meta.t;if(R.meta.c){const sp=document.createElement('span');sp.textContent=' · '+R.meta.c;jt.appendChild(sp)}}
+  const jt=$('#jobt');jt.textContent='';if(R.meta&&R.meta.t){jt.textContent=R.meta.t;if(R.meta.c){const sp=document.createElement('span');sp.textContent=' · '+R.meta.c;jt.appendChild(sp)}}else if(R.meta&&R.meta.c)jt.textContent=R.meta.c;
   const s4=show('#s4');show('#s5');show('#s6');
   const sc=R.needs.length?R.score:0,tier=TIERS.find(t=>sc>=t[0]);
   $('#verdict').textContent=R.needs.length?tier[1]:"Hmm, I couldn't read enough";
