@@ -356,7 +356,7 @@ function analyse(raw){
   const head=norm(raw.slice(0,600)),far=count(head,FAR)+count(t,FAR)/3,near=count(head,NEAR)*2+count(t,NEAR);
   if(far>=1&&near<2)sc=Math.min(sc*.45,.35);else if(near>=2)sc=Math.min(.95,sc+.03);
   // Univers déjà connus : start-up / tech, sport, loisirs, hôtellerie, fonds d'investissement
-  const uni=UNI.filter(u=>count(t,u)).length;if(sc>.35)sc=Math.min(.95,sc+.03*Math.min(2,uni));
+  const uni=UNI.filter(u=>count(t,u)).length;if(sc>.35)sc=uni?Math.min(.95,sc+.03*Math.min(2,uni)):sc-.05; // secteur inconnu : léger malus
   const req={};needs.forEach(n=>req[n.c.id]=n.w);
   let mx=0;XP.forEach(x=>x.m.forEach(m=>{m.r=m.g.reduce((a,id)=>a+(req[id]||0),0)*(.7+.3*x.rec);mx=Math.max(mx,m.r)}));
   XP.forEach(x=>x.m.forEach(m=>m.hit=x.sport||x.soft?true:m.r>0&&m.r>=.35*mx));
