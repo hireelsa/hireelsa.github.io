@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elsa Amintas – Match</title>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hireelsa.github.io/">
+<meta property="og:title" content="Elsa Amintas – Am I the match you're looking for?">
+<meta property="og:description" content="Upload a job description and get an instant match score with Elsa's experience.">
+<meta property="og:image" content="https://hireelsa.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Am I the match you're looking for? – Test the match">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Elsa Amintas – Am I the match you're looking for?">
+<meta name="twitter:description" content="Upload a job description and get an instant match score with Elsa's experience.">
+<meta name="twitter:image" content="https://hireelsa.github.io/og-image.png">
 <meta name="description" content="Elsa Amintas, Chief of Staff | Operations & Finance. Upload a job description and get an instant match score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +105,7 @@ textarea.field{min-height:clamp(180px,30vh,250px);resize:vertical}
         <textarea class="field" id="txt" placeholder="Paste the job description here…" aria-label="Job description"></textarea>
       </div>
       <div class="go"><button class="btn" id="run"><span data-ic="sparkles"></span>Get my match score</button></div>
+      <p class="hint" style="text-align:center;font-size:13px;color:var(--grey);margin:12px 0 0">The job description will be sent to me so I can follow up.</p>
     </div>
   </div>
 </section>
@@ -518,7 +531,7 @@ function renderXP(R){
     <div class="still"><div class="lvl three">${[...x.m].sort((a,b)=>b.hit-a.hit).map(m=>`<div class="pic${m.hit?' hit':''}">${ic(m.i,'')}<span>${m.t}</span></div>`).join('')}</div></div></article>`;
     return`<article class="xp"><div class="xh"><span class="num">${circle}${i+1}</span>
     <h3 class="role">${x.role}</h3>${x.sport?`<span class="co">${x.co}</span>`:`<a class="co" href="${x.url}" target="_blank" rel="noopener">${x.co}</a>`}
-    <span class="match">${x.sport?x.d:`${hit.length?`${hit.length} of ${x.m.length} missions match your needs`:'Less related to your needs'} · ${x.d}`}</span>
+    <span class="match">${x.sport?x.d:`${hit.length?(hit.length===x.m.length?`All ${x.m.length} missions in this role meet your needs`:hit.length===1?`1 of the ${x.m.length} missions in this role meets your needs`:`${hit.length} of the ${x.m.length} missions in this role meet your needs`):'Less related to your needs'} · ${x.d}`}</span>
     ${x.sport?`<span class="visit">${x.clubs}</span>`:`<a class="visit" href="${x.url}" target="_blank" rel="noopener">Visit website ↗</a>`}</div>
     <div class="grid" data-x="${i}">
     ${hit.length?`<div class="lvl">${x.sport?'':'<p class="lv">Matches your needs</p>'}${hit.map(([m,j])=>pic(m,j)).join('')}</div>`:''}
